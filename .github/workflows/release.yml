@@ -365,6 +365,8 @@ jobs:
           if-no-files-found: error
 
   ios:
+    # Versi Casper: iOS di-hold atas keputusan Jasper (14 Des 2026).
+    if: false
     name: iOS (Unsigned IPA)
     runs-on: macos-15
     timeout-minutes: 60
