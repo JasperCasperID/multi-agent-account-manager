@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, copyFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
@@ -6,30 +7,35 @@ const SING_BOX_VERSION = "1.12.24";
 const TARGET_ASSETS = {
   "aarch64-apple-darwin": {
     archive: `sing-box-${SING_BOX_VERSION}-darwin-arm64.tar.gz`,
+    sha256: "74327e8cf7a78c584857a2214d0cfb4b0f29abcde8a063730723236117911b41",
     binName: "sing-box",
     outName: "sing-box-aarch64-apple-darwin",
     isZip: false,
   },
   "x86_64-apple-darwin": {
     archive: `sing-box-${SING_BOX_VERSION}-darwin-amd64.tar.gz`,
+    sha256: "df1a1df094aef7783405b31c2c10c375433bc7fef367d2e1836c18c9d81965e7",
     binName: "sing-box",
     outName: "sing-box-x86_64-apple-darwin",
     isZip: false,
   },
   "x86_64-pc-windows-msvc": {
     archive: `sing-box-${SING_BOX_VERSION}-windows-amd64.zip`,
+    sha256: "41b9cc397ca6a0b364b3ac7abb6ce4fcc2fd925fde11b99e68441176a7014d0a",
     binName: "sing-box.exe",
     outName: "sing-box-x86_64-pc-windows-msvc.exe",
     isZip: true,
   },
   "x86_64-unknown-linux-gnu": {
     archive: `sing-box-${SING_BOX_VERSION}-linux-amd64.tar.gz`,
+    sha256: "447d64c223808420e8ed2778d486239d374eb8d64d8e7d30c8fc536566be74b5",
     binName: "sing-box",
     outName: "sing-box-x86_64-unknown-linux-gnu",
     isZip: false,
   },
   "aarch64-unknown-linux-gnu": {
     archive: `sing-box-${SING_BOX_VERSION}-linux-arm64.tar.gz`,
+    sha256: "4be69d5e40e554d3e2034280a9babe4bb87eedd27f34118ad16adad4faaf3f1b",
     binName: "sing-box",
     outName: "sing-box-aarch64-unknown-linux-gnu",
     isZip: false,
@@ -86,6 +92,13 @@ async function fetchBinaryForTarget(target, binDir) {
     throw new Error(`Failed to download ${url}: HTTP ${resp.status}`);
   }
   const bytes = Buffer.from(await resp.arrayBuffer());
+  const actualSha256 = createHash("sha256").update(bytes).digest("hex");
+  if (actualSha256 !== spec.sha256) {
+    throw new Error(
+      `SHA-256 mismatch for ${spec.archive}: expected ${spec.sha256}, got ${actualSha256}`
+    );
+  }
+  console.log(`[sing-box] SHA-256 verified: ${spec.archive}`);
   const tmpDir = join(binDir, `.tmp-${target}`);
   rmSync(tmpDir, { recursive: true, force: true });
   mkdirSync(tmpDir, { recursive: true });
